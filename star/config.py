@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+]# -*- coding: utf-8 -*-
 #
 # Copyright (C) 2020 Max-Planck-Gesellschaft zur Förderung der Wissenschaften e.V. (MPG),
 # acting on behalf of its Max Planck Institute for Intelligent Systems and the
@@ -20,9 +20,16 @@
 # Ahmed A. A. Osman
 
 import os
-path_male_star = ''
-path_female_star = ''
-path_neutral_star = ''
+
+# Get the directory where this config.py file is located
+config_dir = os.path.dirname(os.path.abspath(__file__))
+# Navigate to project root (3 levels up from libs/star/star/)
+project_root = os.path.abspath(os.path.join(config_dir, '..', '..', '..'))
+
+# Define model paths relative to project root
+path_male_star = os.path.join(project_root, 'models', 'star_1_1', 'male', 'model.npz')
+path_female_star = os.path.join(project_root, 'models', 'star_1_1', 'female', 'model.npz')
+path_neutral_star = os.path.join(project_root, 'models', 'star_1_1', 'neutral', 'model.npz')
 
 data_type = 'float32'
 
@@ -30,7 +37,7 @@ if data_type not in ['float16','float32','float64']:
     raise RuntimeError('Invalid data type %s'%(data_type))
 
 class meta(object):
-    pass 
+    pass
 
 cfg = meta()
 cfg.data_type = data_type

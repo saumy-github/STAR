@@ -23,13 +23,10 @@ from __future__ import division
 import torch
 import torch.nn as nn
 import numpy as np
-import os 
-try:
-    import cPickle as pickle
-except ImportError:
-    import pickle
+import os
 from .utils import rodrigues , quat_feat , with_zeros
-from ..config import cfg 
+from ..config import cfg
+from utils.device import DEVICE as _DEVICE
 
 
 class STAR(nn.Module):
@@ -57,16 +54,16 @@ class STAR(nn.Module):
         self.num_betas = num_betas
 
         # Model sparse joints regressor, regresses joints location from a mesh
-        self.register_buffer('J_regressor', torch.cuda.FloatTensor(J_regressor))
+        self.register_buffer('J_regressor', torch.tensor(J_regressor, dtype=torch.float32, device=_DEVICE))
 
         # Model skinning weights
-        self.register_buffer('weights', torch.cuda.FloatTensor(star_model['weights']))
+        self.register_buffer('weights', torch.tensor(star_model['weights'], dtype=torch.float32, device=_DEVICE))
         # Model pose corrective blend shapes
-        self.register_buffer('posedirs', torch.cuda.FloatTensor(star_model['posedirs'].reshape((-1,93))))
+        self.register_buffer('posedirs', torch.tensor(star_model['posedirs'].reshape((-1,93)), dtype=torch.float32, device=_DEVICE))
         # Mean Shape
-        self.register_buffer('v_template', torch.cuda.FloatTensor(star_model['v_template']))
+        self.register_buffer('v_template', torch.tensor(star_model['v_template'], dtype=torch.float32, device=_DEVICE))
         # Shape corrective blend shapes
-        self.register_buffer('shapedirs', torch.cuda.FloatTensor(np.array(star_model['shapedirs'][:,:,:num_betas])))
+        self.register_buffer('shapedirs', torch.tensor(np.array(star_model['shapedirs'][:,:,:num_betas]), dtype=torch.float32, device=_DEVICE))
         # Mesh traingles
         self.register_buffer('faces', torch.from_numpy(star_model['f'].astype(np.int64)))
         self.f = star_model['f']
@@ -121,15 +118,15 @@ class STAR(nn.Module):
         J_ = J.clone()
         J_[:, 1:, :] = J[:, 1:, :] - J[:, self.parent, :]
         G_ = torch.cat([R, J_[:, :, :, None]], dim=-1)
-        pad_row = torch.FloatTensor([0, 0, 0, 1]).to(device).view(1, 1, 1, 4).expand(batch_size, 24, -1, -1)
+        pad_row = torch.tensor([0, 0, 0, 1], dtype=torch.float32, device=device).view(1, 1, 1, 4).expand(batch_size, 24, -1, -1)
         G_ = torch.cat([G_, pad_row], dim=2)
         G = [G_[:, 0].clone()]
         for i in range(1, 24):
             G.append(torch.matmul(G[self.parent[i - 1]], G_[:, i, :, :]))
         G = torch.stack(G, dim=1)
 
-        rest = torch.cat([J, torch.zeros(batch_size, 24, 1).to(device)], dim=2).view(batch_size, 24, 4, 1)
-        zeros = torch.zeros(batch_size, 24, 4, 3).to(device)
+        rest = torch.cat([J, torch.zeros(batch_size, 24, 1, dtype=torch.float32, device=device)], dim=2).view(batch_size, 24, 4, 1)
+        zeros = torch.zeros(batch_size, 24, 4, 3, dtype=torch.float32, device=device)
         rest = torch.cat([zeros, rest], dim=-1)
         rest = torch.matmul(G, rest)
         G = G - rest
